@@ -22,6 +22,10 @@ Convert QI verdicts, coverage data, and flake records into **business metrics a 
   - Escape incident cost ($)
   - Engineer burden rate ($/hour)
 
+- **Escape analyses** (optional) — `escape.analysis` signals written by
+  `/analyze-escaped-defect` to the signal sink (`config.yaml > signals.sink.path`).
+  Feeds the "Escapes by root-cause category" section.
+
 ## Procedure
 
 1. **Load config:** Read `.assert-iq/config.yaml > business_metrics`
@@ -33,10 +37,28 @@ Convert QI verdicts, coverage data, and flake records into **business metrics a 
    - Cycle time improvement = PR→release time delta vs baseline
 5. **Compute ROI:**
    - Economic value = (escapes prevented × incident cost) + (triage hours saved × burden rate)
-6. **Generate dashboard:** 
+6. **Escapes by root-cause category:** run the helper for the reporting
+   quarter, once per format:
+
+   ```bash
+   python3 .assert-iq/analysis/escape-categories.py --quarter YYYY-QN --output .assert-iq/business-metrics/reports/YYYY-QN-rca.json
+   python3 .assert-iq/analysis/escape-categories.py --quarter YYYY-QN --format html --output .assert-iq/business-metrics/reports/YYYY-QN-rca.html
+   ```
+
+   (On Windows use `python` or `py -3`: the python.org installer ships no
+   `python3.exe`.) Embed the HTML `<section>` in the dashboard as is, and put
+   the JSON under `rca_categories` in the JSON report. **Do not re-count by
+   hand**: the script is the single implementation of the counting rules
+   (quarter by `observed_at`, one record per defect, only `proposed` /
+   `confirmed` carry a category, the "not a defect" category never counts,
+   categories split by taxonomy revision). When its `status` is not `ok`,
+   the section states what is missing (no signals, no taxonomy, no escapes
+   this quarter, none categorized yet). Show that sentence; never turn it
+   into zeros.
+7. **Generate dashboard:** 
    - **HTML output** → `.assert-iq/business-metrics/reports/YYYY-QN-report.html` (VP-ready, visually engaging)
    - **JSON output** → `.assert-iq/business-metrics/reports/YYYY-QN-report.json` (for trending)
-7. **Return:** Markdown summary with link to HTML dashboard
+8. **Return:** Markdown summary with link to HTML dashboard
 
 ## Output Format
 
@@ -50,6 +72,11 @@ Convert QI verdicts, coverage data, and flake records into **business metrics a 
   - **Cycle-Time Improvement** — Days delta, extra cycles/year
   - **ROI Per Defect** — Multiplier (16.7x), net value
 - Summary bar: "YTD Total Economic Value: $850,000+"
+- Section: **Escapes by root-cause category** — the helper's `<section>`:
+  per-category confirmed / proposed counts, share, a four-quarter trend, a
+  "repeated" flag at `escape_analysis.pattern_lookup.pattern_threshold`, and
+  how many escapes trace to refinement rather than a component. Aggregate
+  only: no defect IDs, no defect text, no names.
 - Recommendation: "✅ Renew Assert.IQ"
 - Footnote: "Full data in YYYY-QN-report.json"
 
@@ -102,6 +129,15 @@ Convert QI verdicts, coverage data, and flake records into **business metrics a 
     },
     "roi_per_defect": 16.7
   },
+  "rca_categories": {
+    "status": "ok",
+    "totals": { "escapes_in_period": 8, "categorized": 6, "confirmed": 4, "proposed": 2, "pending": 1, "not_applicable": 1 },
+    "by_taxonomy": [
+      { "taxonomy_ref": "RCA Selection Guide, v1",
+        "categories": [ { "category": "Acceptance Criteria", "implicates": "refinement", "confirmed": 3, "proposed": 0, "total": 3, "share_pct": 50.0, "repeated": true } ] }
+    ],
+    "trend": { "quarters": ["2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3"], "series": ["..."] }
+  },
   "total_economic_value": 850000,
   "ytd_total": 850000,
   "recommendation": "Renew Assert.IQ"
@@ -127,6 +163,8 @@ business_metrics:
   - Verdicts → `.assert-iq/verdicts/archive/YYYY/MM/verdicts-DD.jsonl`
   - Flake records → `signals.sink` (if configured) or fallback to zero
   - Cycle time → Git commit timestamps (PR created → merged) or CI logs
+  - Escapes by RCA category → `escape.analysis` signals in `signals.sink`,
+    counted by `.assert-iq/analysis/escape-categories.py` (stdlib only)
   
 - **Non-blocking:** If baseline not found, report "Baseline not set; provide `.assert-iq/business-metrics/baseline.json` to enable ROI tracking"
 

@@ -850,6 +850,27 @@ escape_analysis:
     #   Jira:    "project = MYAPP AND issuetype = Bug AND labels = escape AND component = ${COMPONENT}"
     #   ADO:     "SELECT [System.Id] FROM WorkItems WHERE [System.WorkItemType] = 'Bug' AND [System.Tags] CONTAINS 'escape'"
     #   GitHub:  "repo:OWNER/REPO is:issue label:escape label:component-${COMPONENT}"
+    # match_rca_category: also count prior escapes with the same RCA category
+    # in the lookback window (same pattern_threshold). Repeated categories that
+    # implicate refinement (e.g. acceptance criteria, requirements) point at a
+    # process, not a component. No effect while the RCA taxonomy is absent.
+    match_rca_category: true
+
+  # Root-cause-analysis (RCA) category — OPTIONAL and per-team.
+  # The taxonomy is client-specific, so the pack ships none. While the file
+  # below is absent (the default), the RCA step is skipped and the signal
+  # carries rca_status: not_applicable. To enable it, copy
+  # .assert-iq/rca-taxonomy.template.yaml to .assert-iq/rca-taxonomy.yaml and
+  # replace the example categories with your team's own.
+  rca:
+    taxonomy_path: ".assert-iq/rca-taxonomy.yaml"
+    # tracker_field: the work-item field the bug owner sets to confirm a
+    # proposed category. Read back on the next run: a value there makes
+    # rca_status "confirmed". The skill never writes it unless asked in the turn.
+    #   ADO:    "Custom.RootCauseCategory"
+    #   Jira:   "customfield_12345"
+    #   GitHub: a label prefix such as "rca:"
+    tracker_field: ""
 
 
 # -----------------------------------------------------------------------------

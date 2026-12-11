@@ -1,0 +1,79 @@
+# =============================================================================
+# RCA taxonomy TEMPLATE — root-cause categories for /analyze-escaped-defect
+# =============================================================================
+# This file is an EXAMPLE, not a default. The pack reads
+# `.assert-iq/rca-taxonomy.yaml` (config: escape_analysis.rca.taxonomy_path),
+# which does not exist until you create it. While it is absent the RCA step is
+# skipped and the escape.analysis signal carries rca_status: not_applicable.
+#
+# To enable:
+#   1. Copy this file to .assert-iq/rca-taxonomy.yaml
+#   2. Replace the categories with your team's own taxonomy, word for word as
+#      it appears in your tracker's RCA field, so read-back matches.
+#   3. Set `source` to the document your team maintains it in.
+#   4. Optional: set escape_analysis.rca.tracker_field in config.yaml so a
+#      bug owner's confirmation is read back on the next run.
+#
+# The nine categories below come from one team's "RCA Selection Guide for Bug
+# Reporting". The definitions are paraphrased examples. Use them as a starting
+# point only.
+#
+# PRIVACY: categories describe causes, never people. A category that names a
+# role's mistake ("Developer error") turns the report into a blame tool.
+# Prefer cause-shaped names ("Incorrect Design/Coding").
+# =============================================================================
+
+# Where the authoritative taxonomy lives: a document ID and version, never a
+# URL. Recorded on every signal as rca_taxonomy_ref so trends survive revisions.
+source: "example: RCA Selection Guide for Bug Reporting, v1"
+
+categories:
+  # implicates (optional) tells the pattern lookup what a repeated category
+  # points at: component | refinement | environment | data | none.
+  - name: "Acceptance Criteria"
+    definition: "The acceptance criteria were missing, ambiguous, or wrong, so correct code against them still produced the defect."
+    example: "AC described the happy path only; the empty-cart case was never specified."
+    implicates: refinement
+  - name: "Requirements Issue"
+    definition: "The underlying requirement was incomplete, contradictory, or changed without the change reaching the team."
+    example: "Two stakeholders' requirements for rounding rules conflicted and neither was recorded as the decision."
+    implicates: refinement
+  - name: "Configuration Issue"
+    definition: "Application or deployment configuration (feature flags, settings, secrets wiring) was wrong while the code was correct."
+    example: "A feature flag defaulted on in production but off in every test environment."
+    implicates: environment
+  - name: "Data Issue"
+    definition: "Production data had a shape, volume, or state the system did not handle, and the code was correct for the data it was designed for."
+    example: "Legacy records with a null region field broke a report that assumed the field was always set."
+    implicates: data
+  - name: "Environment Issue"
+    definition: "An infrastructure or environment difference (versions, network, platform services) caused the failure."
+    example: "Production ran a newer runtime minor version than staging, with a changed default."
+    implicates: environment
+  - name: "Incorrect Design/Coding"
+    definition: "The design or implementation was wrong against clear, correct requirements and acceptance criteria."
+    example: "An off-by-one in pagination skipped the last record of every page."
+    implicates: component
+  - name: "Invalid Bug"
+    definition: "Not a defect: works as designed, duplicate, cannot reproduce, or caused by something outside the product."
+    example: "Reported behavior matched the documented, accepted design."
+    implicates: none
+  - name: "Performance Issue"
+    definition: "Functionally correct behavior that failed latency, throughput, or resource expectations under real load."
+    example: "A query without an index timed out once the table passed a few million rows."
+    implicates: component
+  - name: "Regression"
+    definition: "Behavior that previously worked was broken by a later change."
+    example: "A refactor of the shared date helper changed time-zone handling for an untouched screen."
+    implicates: component
+
+# Applied in order when choosing between categories.
+selection_rules:
+  - "Select only after the cause is understood. If it is not, leave the category pending."
+  - "Choose the category that, if fixed, would have prevented the defect: the underlying cause, not the symptom."
+  - "When two apply, choose the earlier point in the lifecycle (requirements before design, design before code) and name the other as runner-up."
+
+# Optional: the category that means "not a defect". Selecting it takes the
+# short path: no layer gaps, no regression test, not counted in pattern
+# lookups, no escape linked to a verdict, no Anti-Patterns row.
+terminal_category: "Invalid Bug"

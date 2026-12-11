@@ -1,6 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "QI Outcome Signal Payload",
+  "version": "0.3.0",
+  "$comment": "'version' is this schema's own version: an annotation, not a payload field. 0.3.0 (minor, additive): escape.analysis signal type, escape_analysis object, typed verdict.linked_escape. The previous, undeclared version is referred to in the docs as v0.2.",
   "type": "object",
   "required": ["run_id", "commit_sha", "maturity_tier"],
   "properties": {
@@ -45,12 +47,21 @@
         "pr_id": { "type": ["string", "null"], "description": "PR identifier if verdict applies to a PR" },
         "release_id": { "type": ["string", "null"], "description": "Release identifier if verdict applies to a release" },
         "assumptions": { "type": "array", "items": { "type": "string" }, "description": "Assumptions baked into this verdict" },
-        "linked_escape": { "type": ["object", "null"], "description": "If escape discovered, link to defect record" }
+        "linked_escape": {
+          "type": ["object", "null"],
+          "description": "If escape discovered, link to defect record. Written by analyze-escaped-defect.",
+          "properties": {
+            "defect_id": { "type": "string", "description": "Work-item ID in the tracker's native format" },
+            "discovery_date": { "type": "string", "format": "date-time" },
+            "layer_failure": { "enum": ["change", "protection", "trust", "outcome", "multiple"], "description": "Layer whose weakness let the escape through" },
+            "escape_severity": { "type": "string", "description": "Tracker severity or priority label, e.g. p1" }
+          }
+        }
       }
     },
     "signal_type": {
-      "description": "Optional discriminator. When present and equal to 'hotspot.map_generated', the payload is a per-repo periodic registry signal and the 'hotspot' object is required instead of 'layers'.",
-      "enum": ["pr.risk_assessed", "coverage.analysis", "release.confidence", "hotspot.map_generated", "estimate.generated"]
+      "description": "Optional discriminator naming the payload type. When present and equal to 'hotspot.map_generated', the payload is a per-repo periodic registry signal and the 'hotspot' object is required instead of 'layers'. 'estimate.generated' carries the 'estimate' object. 'escape.analysis' is the post-incident signal from analyze-escaped-defect and carries the 'escape_analysis' object, which the top-level allOf makes required for that value.",
+      "enum": ["pr.risk_assessed", "coverage.analysis", "release.confidence", "hotspot.map_generated", "estimate.generated", "escape.analysis"]
     },
     "estimate": {
       "description": "Story-sizing signal emitted by estimate-story. Carries no team-profile content and no person-level data.",
@@ -120,6 +131,60 @@
         "defect_density_lookback_days": { "type": "integer" }
       }
     },
+    "escape_analysis": {
+      "description": "Post-incident signal emitted by analyze-escaped-defect, one per analyzed escape. Carries identifiers, enums, counts and dates only: no defect description text, customer data, internal URLs, or person-level data (blameless). additionalProperties is false so a free-text field cannot be added by accident.",
+      "type": "object",
+      "required": ["defect_id", "tracker_system", "rca_status", "causal_chain_stop_reason"],
+      "additionalProperties": false,
+      "properties": {
+        "defect_id": { "type": "string", "description": "Work-item ID in the tracker's native format, e.g. AB#1234 or PROJ-1234" },
+        "tracker_system": { "type": "string", "description": "e.g. ado, jira, github, gitlab, linear" },
+        "introduced_commit": { "type": ["string", "null"], "description": "Null when the introducing commit is UNGRADED (e.g. workspace.role=tests and companion repo unavailable)" },
+        "introduced_at": { "type": ["string", "null"], "format": "date-time" },
+        "released_at": { "type": ["string", "null"], "format": "date-time" },
+        "observed_at": { "type": ["string", "null"], "format": "date-time" },
+        "fixed_at": { "type": ["string", "null"], "format": "date-time" },
+        "responsible_layer": { "enum": ["change", "protection", "trust", "outcome", "multiple", null], "description": "Layer that should have caught it, derived from the terminal chain link. Null when the chain did not terminate." },
+        "rca_category": { "type": ["string", "null"], "description": "Root-cause category label from the team's RCA taxonomy (the file named by config escape_analysis.rca.taxonomy_path). Required and non-empty when rca_status is proposed or confirmed; null when pending or not_applicable." },
+        "rca_status": { "enum": ["pending", "proposed", "confirmed", "not_applicable"], "description": "not_applicable: no RCA taxonomy configured. pending: cause not yet understood. proposed: selected by the skill, awaiting bug-owner confirmation. confirmed: the tracker's RCA field was set by a human and read back on a later run." },
+        "rca_runner_up": { "type": ["string", "null"], "description": "Second-best category when more than one seemed to apply" },
+        "rca_supporting_link": { "type": ["integer", "null"], "minimum": 1, "description": "1-based index of the Five Whys link that supports the category" },
+        "rca_taxonomy_ref": { "type": ["string", "null"], "description": "The taxonomy file's 'source' value at analysis time (a document ID and version, never a URL), so category trends survive taxonomy revisions" },
+        "gap_summary": { "type": "string", "description": "Paraphrased, blameless one-line summary. Never verbatim defect text." },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "additionalProperties": false,
+            "properties": {
+              "type": { "enum": ["regression_test", "signal_addition", "process_change", "infrastructure"] },
+              "layer": { "enum": ["change", "protection", "trust", "outcome"] },
+              "owner": { "type": ["string", "null"], "description": "Role or team, not an individual" },
+              "target_date": { "type": ["string", "null"], "format": "date" }
+            }
+          }
+        },
+        "pattern_detected": { "type": "boolean" },
+        "related_defect_ids": { "type": "array", "items": { "type": "string" } },
+        "causal_chain_depth": { "type": "integer", "minimum": 0 },
+        "causal_chain_stop_reason": { "enum": ["evidence_exhausted", "actionable_root", "depth_cap", "insufficient_evidence"] },
+        "unevidenced_links_count": { "type": "integer", "minimum": 0 },
+        "anti_pattern_match": { "type": ["string", "null"], "description": "Matched Anti-Patterns signature ID, or null" },
+        "anti_pattern_proposed": { "type": "boolean", "description": "True when a new signature was proposed for user confirmation" },
+        "linked_verdict_id": { "type": ["string", "null"], "description": "verdict_id of the original /risk-assess-pr or /release-confidence verdict, when found" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "rca_status": { "enum": ["proposed", "confirmed"] } } },
+          "then": { "required": ["rca_category"], "properties": { "rca_category": { "type": "string", "minLength": 1 } } }
+        },
+        {
+          "if": { "properties": { "rca_status": { "enum": ["pending", "not_applicable"] } } },
+          "then": { "properties": { "rca_category": { "type": "null" }, "rca_runner_up": { "type": "null" }, "rca_supporting_link": { "type": "null" } } }
+        }
+      ]
+    },
     "layers": {
       "type": "object",
       "required": ["change", "protection", "trust", "outcome", "decision"],
@@ -166,5 +231,12 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "$comment": "An escape.analysis payload must carry its escape_analysis object. Scoped to the new value only, so existing payloads are unaffected.",
+      "if": { "required": ["signal_type"], "properties": { "signal_type": { "const": "escape.analysis" } } },
+      "then": { "required": ["escape_analysis"] }
+    }
+  ]
 }

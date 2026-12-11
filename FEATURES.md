@@ -320,7 +320,7 @@ Each skill below has its own link. Grouped by where they land in the delivery li
 ### `/analyze-escaped-defect`
 
 - **What it is** — Post-incident analysis that names *which signal layer should have caught this* — and links the escape back to the verdict that let it through.
-- **How to use it** — `/analyze-escaped-defect` with the defect. It queries the verdict archive to find the original assessment.
+- **How to use it** — `/analyze-escaped-defect` with the defect. It queries the verdict archive to find the original assessment. If your team records a root-cause category on bugs, put your taxonomy in `.assert-iq/rca-taxonomy.yaml` (start from the template) and it also proposes a category for the bug owner to confirm.
 - **When to use it** — Every production escape. Every single one.
 - **Why it matters** — This is the feedback loop the whole system runs on. Without it you're triaging symptoms; with it, each escape permanently improves the layer that missed it.
 
@@ -416,7 +416,7 @@ Each skill below has its own link. Grouped by where they land in the delivery li
 
 ### `/measure-qi-impact`
 
-- **What it is** — Your QI verdicts and baseline metrics converted into a quarterly HTML dashboard aimed at an executive audience.
+- **What it is** — Your QI verdicts and baseline metrics converted into a quarterly HTML dashboard aimed at an executive audience. When `/analyze-escaped-defect` records root-cause categories, it also shows which causes keep producing escapes, quarter over quarter.
 - **How to use it** — `/measure-qi-impact`. Full detail in [Business Impact Dashboards](#business-impact-dashboards).
 - **When to use it** — Quarterly business reviews, renewal conversations, and any budget discussion about quality investment.
 - **Why it matters** — Engineering value that never gets translated into business language gets cut in the next budget cycle.

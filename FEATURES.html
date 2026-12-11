@@ -865,7 +865,7 @@
     <div class="skill-head"><h3 class="skill-h" id="analyze-escaped-defect"><a href="#analyze-escaped-defect">/analyze-escaped-defect</a></h3></div>
     <dl>
       <dt>What it is</dt><dd>Post-incident analysis that names <em>which signal layer should have caught this</em> — and links the escape back to the verdict that let it through.</dd>
-      <dt>How to use it</dt><dd><code>/analyze-escaped-defect</code> with the defect. It queries the verdict archive to find the original assessment.</dd>
+      <dt>How to use it</dt><dd><code>/analyze-escaped-defect</code> with the defect. It queries the verdict archive to find the original assessment. If your team records a root-cause category on bugs, put your taxonomy in <code>.assert-iq/rca-taxonomy.yaml</code> (start from the template) and it also proposes a category for the bug owner to confirm.</dd>
       <dt>When to use it</dt><dd>Every production escape. Every single one.</dd>
       <dt>Why it matters</dt><dd>This is the feedback loop the whole system runs on. Without it you're triaging symptoms; with it, each escape permanently improves the layer that missed it.</dd>
     </dl>
@@ -962,7 +962,7 @@
   <div class="skill">
     <div class="skill-head"><h3 class="skill-h" id="measure-qi-impact"><a href="#measure-qi-impact">/measure-qi-impact</a></h3></div>
     <dl>
-      <dt>What it is</dt><dd>Your QI verdicts and baseline metrics converted into a quarterly HTML dashboard aimed at an executive audience.</dd>
+      <dt>What it is</dt><dd>Your QI verdicts and baseline metrics converted into a quarterly HTML dashboard aimed at an executive audience. When <code>/analyze-escaped-defect</code> records root-cause categories, it also shows which causes keep producing escapes, quarter over quarter.</dd>
       <dt>How to use it</dt><dd><code>/measure-qi-impact</code>. Full detail in <a href="#business-impact-dashboards">Business Impact Dashboards</a>.</dd>
       <dt>When to use it</dt><dd>Quarterly business reviews, renewal conversations, and any budget discussion about quality investment.</dd>
       <dt>Why it matters</dt><dd>Engineering value that never gets translated into business language gets cut in the next budget cycle.</dd>

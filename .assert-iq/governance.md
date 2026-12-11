@@ -66,6 +66,9 @@ them to match your team's workflow.
 - Story estimates written to the tracker by `/estimate-story` — a comment
   or a Story Points value is confirmed per item, and the field write is
   available only at `mid` tier and above
+- Root-cause (RCA) categories proposed by `/analyze-escaped-defect` — a
+  proposal until a person sets the tracker field; written by the agent
+  only when asked in the same turn, and never over a value a person set
 
 **Project-specific gates (fill in or delete):**
 

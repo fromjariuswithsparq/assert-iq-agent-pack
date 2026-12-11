@@ -12,6 +12,107 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
      keeps E2E-17b (VERSION matches the newest released entry) green on every
      commit. -->
 
+### Added — the `escape.analysis` signal, and an optional root-cause (RCA) taxonomy
+
+`/analyze-escaped-defect` has promised an `escape.analysis` signal since
+0.9.0, but `signal-schema.json` never defined it: no such `signal_type`, no
+object to carry it, and only an untyped `verdict.linked_escape`. Every escape
+signal was unvalidated. Separately, teams that record a root-cause category on
+bugs had nowhere to put it. One client added a nine-category table to the
+skill as a local edit, which cannot go upstream as-is because the taxonomy is
+theirs.
+
+- **Schema `version` 0.3.0** (minor, additive; the schema now declares its
+  version, previously referred to only as v0.2 in the docs):
+  - `escape.analysis` added to the `signal_type` enum.
+  - New top-level `escape_analysis` object, following the `estimate` /
+    `hotspot` pattern. It is **not** top-level required, so no existing
+    payload changes. A top-level `allOf` makes it required only when
+    `signal_type` is `escape.analysis`.
+  - Identifiers, enums, counts and dates only, plus one paraphrased
+    `gap_summary`. `additionalProperties: false` on the object and on each
+    recommendation, so a defect description, customer data, a URL or a
+    name has nowhere to go.
+  - `rca_status` (`pending` | `proposed` | `confirmed` | `not_applicable`)
+    is the enum. `rca_category` is a free string because the taxonomy is
+    per-team. The schema enforces that the two agree: a category is required
+    for `proposed` / `confirmed` and must be null for `pending` /
+    `not_applicable`.
+  - `introduced_commit` and `responsible_layer` are nullable, so UNGRADED
+    (`companion_repo_unset`) and `insufficient_evidence` can be stated
+    rather than guessed.
+  - `rca_taxonomy_ref` records which taxonomy revision a category came
+    from, so category trends survive a taxonomy change.
+  - `verdict.linked_escape` gains typed `defect_id`, `discovery_date`,
+    `layer_failure` and `escape_severity` — the fields the skill already
+    wrote.
+- **New `.assert-iq/rca-taxonomy.template.yaml`** — the nine-category
+  example (Acceptance Criteria, Requirements Issue, Configuration Issue, Data
+  Issue, Environment Issue, Incorrect Design/Coding, Invalid Bug, Performance
+  Issue, Regression) with paraphrased definitions, selection rules, an
+  optional `implicates` hint per category, and a `terminal_category`. It is
+  a template: nothing is active until a team creates
+  `.assert-iq/rca-taxonomy.yaml`.
+- **`config.yaml > escape_analysis`:** new `rca.taxonomy_path` and
+  `rca.tracker_field`, and `pattern_lookup.match_rca_category`.
+- **`/analyze-escaped-defect`:**
+  - New step 4 classifies the root cause from the taxonomy file. It
+    selects only once the cause is understood (otherwise `pending`, with
+    the evidence to pull and 2–3 labeled hypotheses), from the chain's
+    terminal link rather than the symptom, and names a runner-up and the
+    supporting link.
+  - It only proposes. The bug owner confirms by setting the tracker field,
+    which the next run reads back as `confirmed`; the agent writes the
+    field only when asked in the turn.
+  - Selecting the "not a defect" category takes a short path: no layer
+    gaps, no regression test, no pattern count, no Anti-Patterns row, no
+    signal, no verdict linkage.
+  - The pattern lookup also counts prior escapes with the same category;
+    a repeated refinement category points at refinement, not a component.
+  - "Signals emitted" lists the full field set.
+- **Governance:** RCA tracker writes join the always-on human review gates.
+- **First consumer: escapes by root-cause category in `/measure-qi-impact`.**
+  New `.assert-iq/analysis/escape-categories.py` (stdlib only, the single
+  implementation; the skill must not re-count) reads `escape.analysis`
+  signals from `signals.sink.path` and reports, for a quarter:
+  - per-category counts split confirmed / proposed, share, a four-quarter
+    trend, a "repeated" flag at `pattern_lookup.pattern_threshold`, and how
+    many escapes trace to refinement rather than a component;
+  - one record per defect (confirmed > proposed > pending > not_applicable,
+    then latest), quarter by `observed_at` (undated records counted, never
+    guessed into a quarter), the "not a defect" category never counted,
+    categories split by `rca_taxonomy_ref`;
+  - an explicit `status` (`no_signals`, `no_taxonomy`,
+    `no_escapes_in_period`, `no_categories_yet`) instead of zeros.
+  Output is JSON (`rca_categories` in the quarterly report) or an
+  escaped, aggregate-only HTML `<section>` (no defect IDs) for the
+  dashboard.
+
+### Fixed — in `/analyze-escaped-defect`
+
+- The skill named its pattern-lookup config `escape_pattern_lookup`; the key
+  has always been `escape_analysis.pattern_lookup`.
+- Four step cross-references pointed one step early ("pattern lookup in
+  step 5", "sections listed in step 6", "captures from step 7").
+
+### Tests
+
+- **New `unit-escape-analysis-schema.py`** (35 checks, stdlib only):
+  - Schema shape, and that every pre-0.3.0 `signal_type` value survives.
+  - The shipped example payload (`.assert-iq/examples/`) plus 8 valid and 16
+    invalid payloads, covering the RCA consistency rules, the privacy guard,
+    and old payloads still validating.
+  - Parity between the skill's "Signals emitted" field list and the schema,
+    which is the drift that caused the original gap.
+  - That no taxonomy ships active (pack checkout only).
+- **New `unit-escape-categories.py`** (35 checks): every counting rule above,
+  the empty states, HTML escaping, the stdlib taxonomy reader with PyYAML
+  blocked, and the CLI exit codes. Its fixtures are validated against
+  `signal-schema.json` so they cannot drift from the real signal.
+- The schema test's draft-07 validator refuses keywords it does not implement, so it cannot
+  pass a schema by ignoring part of it. Cross-checked against PowerShell 7
+  `Test-Json`, which agreed on every case tried.
+
 ### Added — `unit-changelog-integrity.py`, a check on the release record itself
 
 `e2e-version-consistency.sh` asserts that `VERSION` matches the **newest**

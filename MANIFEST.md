@@ -27,7 +27,10 @@ is there — your file browser is filtering it.
 | 1 | `.assert-iq/config.yaml` | Per-client configuration (maturity, tracker, framework, etc.) |
 | 2 | `.assert-iq/governance.md` | Compliance posture and refusal rules — fill in per client |
 | 3 | `.assert-iq/maturity-profile.md` | QI maturity tier rationale — fill in per client |
-| 4 | `.assert-iq/signal-schema.json` | JSON schema for the QI outcome signal payload |
+| 4 | `.assert-iq/signal-schema.json` | JSON schema for the QI outcome signal payload (schema `version` 0.3.0: adds the `escape.analysis` signal) |
+| 4b | `.assert-iq/rca-taxonomy.template.yaml` | Example root-cause-analysis taxonomy (nine categories) for `/analyze-escaped-defect`. Not active: the skill reads `.assert-iq/rca-taxonomy.yaml` (config `escape_analysis.rca.taxonomy_path`), which a team creates from this template. Absent means `rca_status: not_applicable`. |
+| 4c | `.assert-iq/examples/escape-analysis.signal.example.json` | Example `escape.analysis` signal payload; validated by `unit-escape-analysis-schema.py`. |
+| 4d | `.assert-iq/analysis/escape-categories.py` | Escapes-by-RCA-category report over `escape.analysis` signals in the signal sink: per-quarter counts by category (confirmed vs proposed), trend, repeated-category flag, refinement share. JSON or an HTML `<section>`; the single implementation `/measure-qi-impact` embeds. Stdlib only. |
 | 4a | `.assert-iq/.install-manifest.json` | **Generated at bootstrap time.** Records `{version, installed_at, mode, paths[]}` for the install. Trial mode uses this to wire `.git/info/exclude`; `--graduate` flips `mode` to `committed`; `--uninstall` reads it to drive the reverse. |
 | 5 | `VERSION` | Canonical pack version (read by `scripts/bootstrap.{sh,ps1}` when stamping the install manifest). |
 | 5a | `.github/agents/Assert-IQ.agent.md` | Default front-door agent (Copilot) — full tools, routes to skills |
