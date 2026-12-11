@@ -5,12 +5,15 @@ All notable changes to the Assert.IQ Agent Pack are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.5.0] — 2026-12-11
 
-<!-- make-release.sh requires a dated "## [<version>] — YYYY-MM-DD" heading.
-     Promote this one at release time; leaving it as [Unreleased] until then
-     keeps E2E-17b (VERSION matches the newest released entry) green on every
-     commit. -->
+Escape analysis becomes validated, decision-grade evidence. The
+`escape.analysis` signal that `/analyze-escaped-defect` has always claimed to
+emit is now defined in signal schema 0.3.0. Teams can opt in to their own
+root-cause (RCA) taxonomy, and `/measure-qi-impact` shows which root causes
+keep producing escapes. Also a new check on the release record itself.
+**Nothing breaking:** every existing payload still validates, and RCA stays
+off until a team adds `.assert-iq/rca-taxonomy.yaml`.
 
 ### Added — the `escape.analysis` signal, and an optional root-cause (RCA) taxonomy
 
@@ -2195,6 +2198,7 @@ change in incompatible ways without a major-version bump.
 
 See git history (`git log v0.8.0`). Releases prior to 1.0.0 are pre-stable.
 
+[2.5.0]: https://github.com/fromjariuswithsparq/assert-iq-agent-pack/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/fromjariuswithsparq/assert-iq-agent-pack/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/fromjariuswithsparq/assert-iq-agent-pack/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/fromjariuswithsparq/assert-iq-agent-pack/compare/v2.2.0...v2.2.1
